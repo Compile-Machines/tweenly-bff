@@ -9,29 +9,28 @@ export interface JobOptions {
 
 export const PREPROCESS_STEPS = ["denoise", "deband", "sharpen"] as const;
 
+/** The options as given in the address, or what is wrong with them. */
+export const readJobOptions = (query: Request["query"]): JobOptions | string => {
+  const factor = Number(query.factor ?? 2);
+  const mode = String(query.mode ?? "flow");
+  if (!Number.isInteger(factor) || factor < 2 || factor > 8) return "factor must be a whole number from 2 to 8";
+  if (mode !== "flow" && mode !== "blend") return "mode must be 'flow' or 'blend'";
+
+  const steps = String(query.preprocess ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  if (steps.some((s) => !(PREPROCESS_STEPS as readonly string[]).includes(s))) {
+    return `preprocess must be a comma-separated list of: ${PREPROCESS_STEPS.join(", ")}`;
+  }
+  return { factor, mode, preprocess: [...new Set(steps)].join(",") || undefined };
+};
+
 /**
  * Validates ?factor and ?mode BEFORE the upload starts streaming, so a bad request fails in
  * milliseconds instead of after uploading a whole video. Puts the parsed values on res.locals.jobOptions.
  */
 export const validateJobOptions = (req: Request, res: Response, next: NextFunction) => {
-  const factor = Number(req.query.factor ?? 2);
-  const mode = String(req.query.mode ?? "flow");
-
-  if (!Number.isInteger(factor) || factor < 2 || factor > 8) {
-    return res.status(400).json({ message: "factor must be a whole number from 2 to 8" });
-  }
-  if (mode !== "flow" && mode !== "blend") {
-    return res.status(400).json({ message: "mode must be 'flow' or 'blend'" });
-  }
-
-  const steps = String(req.query.preprocess ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-  const invalid = steps.filter((s) => !(PREPROCESS_STEPS as readonly string[]).includes(s));
-  if (invalid.length > 0) {
-    return res.status(400).json({ message: `preprocess must be a comma-separated list of: ${PREPROCESS_STEPS.join(", ")}` });
-  }
-  const preprocess = [...new Set(steps)].join(",") || undefined;
-
-  res.locals.jobOptions = { factor, mode, preprocess } satisfies JobOptions;
+  const options = readJobOptions(req.query);
+  if (typeof options === "string") return res.status(400).json({ message: options });
+  res.locals.jobOptions = options;
   next();
 };
 

@@ -17,7 +17,7 @@ export const notifyVideo = async (job: ServiceJob, user: Identity["user"], plan:
   const video = {
     // The name comes from the visitor: keep it on one line and short
     file: (job.fileName ?? "").replace(/\s+/g, " ").trim().slice(0, 100) || `Video #${job.id}`,
-    from: user ? `${user.email} (${PLAN_LABEL[plan]})` : "Guest",
+    from: user ? `${user.email} (${PLAN_LABEL[plan]}${job.viaApi ? ", API" : ""})` : "Guest",
     details: [job.durationMs ? `${(job.durationMs / 1000).toFixed(1)} s` : null, `${job.factor}x`].filter(Boolean).join(", "),
     adminUrl: `${ENV.APP_URL}/admin?page=videos`,
   };

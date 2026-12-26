@@ -42,14 +42,18 @@ const guestKeyOf = (req: Request, res: Response) => {
   return null;
 };
 
-/** PUT /api/admin/controls { videosOn, signupsOn, paymentsOn, message } */
+/** PUT /api/admin/controls { videosOn, signupsOn, paymentsOn, message, apiOn?, apiDailySeconds? }. What isn't sent stays as it is. */
 export const saveSwitches = async (req: Request, res: Response) => {
-  const { videosOn, signupsOn, paymentsOn, message } = bodyOf(req);
+  const { videosOn, signupsOn, paymentsOn, message, apiOn, apiDailySeconds } = bodyOf(req);
   if (typeof videosOn !== "boolean" || typeof signupsOn !== "boolean" || typeof paymentsOn !== "boolean") {
     return res.status(400).json({ message: "Every switch must be on or off" });
   }
+  if (apiOn !== undefined && typeof apiOn !== "boolean") return res.status(400).json({ message: "Every switch must be on or off" });
+  if (apiDailySeconds !== undefined && !isWhole(apiDailySeconds, 0, 86_400)) {
+    return res.status(400).json({ message: "API seconds a day must be a whole number from 0 to 86400" });
+  }
   try {
-    return res.status(200).json(await jobService.saveSwitches({ videosOn, signupsOn, paymentsOn, message: text(message, 300) }));
+    return res.status(200).json(await jobService.saveSwitches({ videosOn, signupsOn, paymentsOn, message: text(message, 300), apiOn, apiDailySeconds }));
   } catch (err) {
     return forwardServiceError(err, res, "Could not save the switches");
   }

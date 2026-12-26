@@ -32,6 +32,18 @@ export interface ServiceUsage {
   signupsOn: boolean;
   paymentsOn: boolean;
   plansOff: PlanName[];
+  /** The developer API: part of Pro, with a lower limit inside the daily one. */
+  api: { on: boolean; dailySeconds: number; usedSeconds: number; remainingSeconds: number };
+}
+
+/** A key for the developer API. `key` is only there in the answer to creating it. */
+export interface ServiceApiKey {
+  id: number;
+  name: string;
+  prefix: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+  key: string | null;
 }
 
 export type PayMethod = "gcash" | "maya";
@@ -90,6 +102,7 @@ export interface ServiceAdminJob {
   durationMs: number | null;
   errorMessage: string | null;
   createdAt: string;
+  viaApi: boolean;
 }
 
 /** The admin's switches and limits. */
@@ -99,6 +112,8 @@ export interface ServiceControls {
   paymentsOn: boolean;
   message: string | null;
   plans: Record<PlanName, { enabled: boolean; limits: PlanLimits }>;
+  apiOn: boolean;
+  apiDailySeconds: number;
 }
 
 export interface ServiceMonitor {
@@ -137,12 +152,28 @@ export const jobService = {
     preprocess?: string;
     ownerId: string;
     clientKey?: string;
+    viaApi?: boolean;
   }) {
     const { data } = await jobServiceApi.post<ServiceJob>("/jobs", body);
     return data;
   },
   async usage(owner: string, clientKey: string) {
     const { data } = await jobServiceApi.get<ServiceUsage>("/usage", { params: { owner, clientKey } });
+    return data;
+  },
+  async createApiKey(userId: number, name: string) {
+    const { data } = await jobServiceApi.post<ServiceApiKey>("/api-keys", { userId, name });
+    return data;
+  },
+  async listApiKeys(userId: number) {
+    const { data } = await jobServiceApi.get<ServiceApiKey[]>("/api-keys", { params: { userId } });
+    return data;
+  },
+  async deleteApiKey(userId: number, id: number) {
+    await jobServiceApi.delete(`/api-keys/${id}`, { params: { userId } });
+  },
+  async authenticateApiKey(key: string) {
+    const { data } = await jobServiceApi.post<{ keyId: number; user: ServiceUser }>("/api-keys/authenticate", { key });
     return data;
   },
   async createProRequest(body: Pick<ServiceProRequest, "userId" | "method" | "reference" | "amount" | "days">) {
@@ -181,7 +212,7 @@ export const jobService = {
     const { data } = await jobServiceApi.get<ServiceControls>("/admin/controls");
     return data;
   },
-  async saveSwitches(body: Omit<ServiceControls, "plans">) {
+  async saveSwitches(body: Omit<ServiceControls, "plans" | "apiOn" | "apiDailySeconds"> & Partial<Pick<ServiceControls, "apiOn" | "apiDailySeconds">>) {
     const { data } = await jobServiceApi.put<ServiceControls>("/admin/controls", body);
     return data;
   },
@@ -225,8 +256,8 @@ export const jobService = {
   async adminCancelJob(id: number) {
     await jobServiceApi.post(`/admin/jobs/${id}/cancel`);
   },
-  async listJobs(owner: string, limit: number, activeOnly: boolean) {
-    const { data } = await jobServiceApi.get<ServiceJob[]>("/jobs", { params: { owner, limit, activeOnly } });
+  async listJobs(owner: string, limit: number, activeOnly: boolean, viaApi = false) {
+    const { data } = await jobServiceApi.get<ServiceJob[]>("/jobs", { params: { owner, limit, activeOnly, viaApi } });
     return data;
   },
   async getJob(jobId: number) {

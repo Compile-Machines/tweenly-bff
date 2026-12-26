@@ -10,6 +10,8 @@ import usageRouter from "./routes/usage.route.js";
 import healthRouter from "./routes/health.route.js";
 import internalRouter from "./routes/internal.route.js";
 import jobRouter from "./routes/job.route.js";
+import keysRouter from "./routes/keys.route.js";
+import v1Router from "./routes/v1.route.js";
 
 export const createApp = () => {
   const app = express();
@@ -40,6 +42,8 @@ export const createApp = () => {
   app.use("/api/usage", usageRouter);
   app.use("/api/billing", billingRouter);
   app.use("/api/admin", adminRouter);
+  app.use("/api/keys", keysRouter);
+  app.use("/v1", withSettings, v1Router); // the developer API, with an API key instead of a login
 
   app.use("/api", notFound);
   app.use(errorHandler);

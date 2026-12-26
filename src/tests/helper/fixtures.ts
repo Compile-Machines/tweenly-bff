@@ -23,6 +23,7 @@ export const serviceUsage = (overrides: Partial<ServiceUsage> = {}): ServiceUsag
     signupsOn: true,
     paymentsOn: true,
     plansOff: [],
+    api: { on: true, dailySeconds: 300, usedSeconds: 0, remainingSeconds: plan === "pro" ? 300 : 0 },
     ...overrides,
   };
 };

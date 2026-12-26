@@ -35,6 +35,10 @@ export interface ServiceJob {
   finishedAt: string | null;
   preprocess?: string | null;
   ownerId: string;
+  /** Sent with an API key instead of from the website. */
+  viaApi?: boolean;
+  /** When job-service removes it. Null = kept. */
+  expiresAt?: string | null;
 }
 
 export interface ServiceChunk {
