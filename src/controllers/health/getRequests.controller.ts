@@ -1,0 +1,30 @@
+import type { Request, Response } from "express";
+import { jobService } from "../../clients/jobService.client.js";
+import { mediaService } from "../../clients/mediaService.client.js";
+import { getJobStreamStats } from "../../services/job-sse/index.js";
+import { checkService } from "../../utils/checkService.js";
+import type { ServiceState } from "../../utils/checkService.js";
+
+interface HealthResponse {
+  message: string;
+  status: ServiceState;
+  services: { bff: ServiceState; jobService: ServiceState; mediaService: ServiceState };
+  liveScreens: number;
+}
+
+/** GET /api/health: one look at the whole system. 503 when anything behind the BFF is down. */
+export const getHealth = async (_req: Request, res: Response<HealthResponse>) => {
+  const [jobState, mediaState] = await Promise.all([checkService(jobService.health), checkService(mediaService.health)]);
+  const services = {
+    bff: "UP" as const,
+    jobService: jobState,
+    mediaService: mediaState,
+  };
+  const allUp = Object.values(services).every((state) => state === "UP");
+  return res.status(allUp ? 200 : 503).json({
+    message: allUp ? "All services are up" : "Some services are down",
+    status: allUp ? "UP" : "DOWN",
+    services,
+    liveScreens: getJobStreamStats().connectedScreens,
+  });
+};
