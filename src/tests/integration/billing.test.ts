@@ -21,6 +21,7 @@ vi.mock("../../clients/jobService.client.js", () => ({
     health: vi.fn(),
     createProRequest: vi.fn(),
     latestProRequest: vi.fn(),
+    adminControls: vi.fn(),
   },
 }));
 
@@ -45,6 +46,20 @@ const proRequest = {
   status: "pending" as const,
   createdAt: "2026-12-25T10:00:00Z",
   decidedAt: null,
+};
+
+const controls = (message: string | null) => {
+  const { plans } = serviceUsage();
+  const rule = (plan: "guest" | "free" | "pro") => ({ enabled: true, limits: plans[plan] });
+  return {
+    videosOn: true,
+    signupsOn: true,
+    paymentsOn: false,
+    message,
+    plans: { guest: rule("guest"), free: rule("free"), pro: rule("pro") },
+    apiOn: true,
+    apiDailySeconds: 300,
+  };
 };
 
 beforeEach(() => {
@@ -78,16 +93,37 @@ describe("paying for Pro", () => {
     expect(res.body).toEqual({
       priceLabel: "₱499 / 30 days",
       methods: [{ id: "gcash", label: "GCash", qr: `data:image/png;base64,${Buffer.from("fake-image").toString("base64")}` }],
+      message: null,
       latest: null,
     });
+    expect(jobService.adminControls).not.toHaveBeenCalled();
   });
 
   it("hides the QR and Upgrade while payments are switched off", async () => {
     vi.mocked(jobService.latestProRequest).mockResolvedValue(proRequest);
     vi.mocked(jobService.usage).mockResolvedValue(serviceUsage({ plan: "free", paymentsOn: false }));
+    vi.mocked(jobService.adminControls).mockResolvedValue(controls("Back on Monday"));
     const payment = await request(app).get("/api/billing/payment").set("Authorization", USER);
-    expect(payment.body).toMatchObject({ methods: [], latest: { id: 1 } });
+    expect(payment.body).toMatchObject({ methods: [], message: "Back on Monday", latest: { id: 1 } });
+    expect(payment.text).not.toContain("data:image");
     expect((await request(app).get("/api/usage").set("Authorization", USER)).body.billingEnabled).toBe(false);
+  });
+
+  it("still loads the payment page when the admin's message can't be read", async () => {
+    vi.mocked(jobService.latestProRequest).mockResolvedValue(null);
+    vi.mocked(jobService.usage).mockResolvedValue(serviceUsage({ plan: "free", paymentsOn: false }));
+    vi.mocked(jobService.adminControls).mockRejectedValue(new Error("down"));
+    const res = await request(app).get("/api/billing/payment").set("Authorization", USER);
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ methods: [], message: null });
+  });
+
+  it("doesn't show a banned account the message about paused payments", async () => {
+    vi.mocked(jobService.latestProRequest).mockResolvedValue(null);
+    vi.mocked(jobService.usage).mockResolvedValue(serviceUsage({ plan: "free", paymentsOn: false, blocked: { code: "banned", message: "No" } }));
+    const res = await request(app).get("/api/billing/payment").set("Authorization", USER);
+    expect(res.body).toMatchObject({ methods: [], message: null });
+    expect(jobService.adminControls).not.toHaveBeenCalled();
   });
 
   it("files the request under the logged-in account at the server's price", async () => {
