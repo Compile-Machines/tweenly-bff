@@ -11,6 +11,8 @@ interface PaymentView {
   priceLabel: string;
   /** Empty when payments are switched off, so nobody sends money that can't be used. */
   methods: PayOption[];
+  /** The admin's own words while payments are off. Null = the UI's standard text. */
+  message: string | null;
   /** The account's last request, whatever its status. */
   latest: ServiceProRequest | null;
 }
@@ -25,7 +27,10 @@ export const getPayment = async (req: Request, res: Response<PaymentView | { mes
       jobService.latestProRequest(identity.user.id),
       jobService.usage(identity.owner, clientKey(req)),
     ]);
-    return res.status(200).json({ priceLabel: proPriceLabel(), methods: usage.paymentsOn ? payOptions() : [], latest });
+    // A banned account can't pay either, but the admin's message isn't about that
+    const paused = !usage.paymentsOn && usage.blocked?.code !== "banned";
+    const message = paused ? await jobService.adminControls().then((controls) => controls.message, () => null) : null;
+    return res.status(200).json({ priceLabel: proPriceLabel(), methods: usage.paymentsOn ? payOptions() : [], message, latest });
   } catch (err) {
     return forwardServiceError(err, res, "Could not load the payment page");
   }
