@@ -42,9 +42,9 @@ const guestKeyOf = (req: Request, res: Response) => {
   return null;
 };
 
-/** PUT /api/admin/controls { videosOn, signupsOn, paymentsOn, message, apiOn?, apiDailySeconds? }. What isn't sent stays as it is. */
+/** PUT /api/admin/controls { videosOn, signupsOn, paymentsOn, message, apiOn?, apiDailySeconds?, freeDailySeconds?, storageLimitGb? }. What isn't sent stays as it is. */
 export const saveSwitches = async (req: Request, res: Response) => {
-  const { videosOn, signupsOn, paymentsOn, message, apiOn, apiDailySeconds } = bodyOf(req);
+  const { videosOn, signupsOn, paymentsOn, message, apiOn, apiDailySeconds, freeDailySeconds, storageLimitGb } = bodyOf(req);
   if (typeof videosOn !== "boolean" || typeof signupsOn !== "boolean" || typeof paymentsOn !== "boolean") {
     return res.status(400).json({ message: "Every switch must be on or off" });
   }
@@ -52,8 +52,15 @@ export const saveSwitches = async (req: Request, res: Response) => {
   if (apiDailySeconds !== undefined && !isWhole(apiDailySeconds, 0, 86_400)) {
     return res.status(400).json({ message: "API seconds a day must be a whole number from 0 to 86400" });
   }
+  if (freeDailySeconds !== undefined && !isWhole(freeDailySeconds, 0, 604_800)) {
+    return res.status(400).json({ message: "Free seconds a day must be a whole number from 0 to 604800" });
+  }
+  if (storageLimitGb !== undefined && !isWhole(storageLimitGb, 0, 10_000)) {
+    return res.status(400).json({ message: "The storage limit must be a whole number from 0 to 10000" });
+  }
   try {
-    return res.status(200).json(await jobService.saveSwitches({ videosOn, signupsOn, paymentsOn, message: text(message, 300), apiOn, apiDailySeconds }));
+    const body = { videosOn, signupsOn, paymentsOn, message: text(message, 300), apiOn, apiDailySeconds, freeDailySeconds, storageLimitGb };
+    return res.status(200).json(await jobService.saveSwitches(body));
   } catch (err) {
     return forwardServiceError(err, res, "Could not save the switches");
   }

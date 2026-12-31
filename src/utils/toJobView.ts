@@ -34,13 +34,14 @@ export const toJobView = (job: ServiceJob): JobView => {
       durationMs: job.durationMs,
       hasAudio: Boolean(job.hasAudio),
       sizeBytes: job.sourceSizeBytes,
-      url: completed ? `/api/jobs/${job.id}/source` : null,
+      url: completed && !job.sourceRemoved ? `/api/jobs/${job.id}/source` : null,
     },
     output: {
       fps: round(job.outputFpsValue),
       frameCount: job.outputFrameCount,
       sizeBytes: job.outputSizeBytes,
-      downloadUrl: completed ? `/api/jobs/${job.id}/download` : null,
+      downloadUrl: completed && !job.outputRemoved ? `/api/jobs/${job.id}/download` : null,
+      removed: Boolean(job.outputRemoved),
     },
     chunks: { total: job.totalChunks ?? 0, completed: job.completedChunks ?? 0 },
     timing: {

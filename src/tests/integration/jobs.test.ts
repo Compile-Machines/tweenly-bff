@@ -179,11 +179,33 @@ describe("other routes", () => {
     const res = await agent.get("/api/jobs/7/source").set("Range", "bytes=0-2");
     expect(res.status).toBe(206);
     expect(res.headers["content-range"]).toBe("bytes 0-2/10");
-    expect(mediaService.streamContent).toHaveBeenCalledWith(3, "bytes=0-2");
+    expect(mediaService.streamContent).toHaveBeenCalledWith(3, "inline", "bytes=0-2");
 
     vi.mocked(mediaService.streamContent).mockClear();
     const other = await request(app).get("/api/jobs/7/source").set("X-Guest-Id", "another-guest-id-0002");
     expect(other.status).toBeGreaterThanOrEqual(403);
+    expect(mediaService.streamContent).not.toHaveBeenCalled();
+  });
+
+  it("sends the browser to the temporary link when the file is in R2", async () => {
+    vi.mocked(jobService.getJob).mockResolvedValue(serviceJob({ status: "COMPLETED", outputMediaId: 9 }));
+    vi.mocked(mediaService.streamContent).mockResolvedValue({ status: 302, headers: { location: "https://r2.example/x?sig=1" }, data: Readable.from([]) } as never);
+    const res = await agent.get("/api/jobs/7/download?attachment=1");
+    expect(res.status).toBe(302);
+    expect(res.headers.location).toBe("https://r2.example/x?sig=1");
+    expect(res.headers["cache-control"]).toBe("no-store");
+    expect(mediaService.streamContent).toHaveBeenLastCalledWith(9, 'attachment; filename="skate_4x.mp4"', undefined);
+  });
+
+  it("says so when the files were removed to make room", async () => {
+    vi.mocked(mediaService.streamContent).mockClear();
+    vi.mocked(jobService.getChunks).mockResolvedValue([]);
+    vi.mocked(jobService.getJob).mockResolvedValue(serviceJob({ status: "COMPLETED", outputMediaId: 9, sourceRemoved: true, outputRemoved: true }));
+    const { job } = (await agent.get("/api/jobs/7")).body;
+    expect(job.source.url).toBeNull();
+    expect(job.output).toMatchObject({ downloadUrl: null, removed: true });
+    expect((await agent.get("/api/jobs/7/download")).status).toBe(410);
+    expect((await agent.get("/api/jobs/7/source")).status).toBe(410);
     expect(mediaService.streamContent).not.toHaveBeenCalled();
   });
 

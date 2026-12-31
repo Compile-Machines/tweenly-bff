@@ -39,6 +39,9 @@ export interface ServiceJob {
   viaApi?: boolean;
   /** When job-service removes it. Null = kept. */
   expiresAt?: string | null;
+  /** The file was removed because the storage was almost full. */
+  sourceRemoved?: boolean;
+  outputRemoved?: boolean;
 }
 
 export interface ServiceChunk {
@@ -94,6 +97,8 @@ export interface JobView {
     frameCount: number;
     sizeBytes: number | null;
     downloadUrl: string | null;
+    /** The oldest files are removed when the storage is almost full. The job stays in the history. */
+    removed: boolean;
   };
   chunks: { total: number; completed: number };
   timing: {

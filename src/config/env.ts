@@ -13,6 +13,8 @@ export const ENV = {
   MEDIA_SERVICE_URL: process.env.MEDIA_SERVICE_URL ?? "http://localhost:8082",
   // Shared with job-service. It sends this with every live update; anything without it is rejected.
   INTERNAL_KEY: process.env.INTERNAL_KEY ?? "dev-internal-key",
+  /** The power switch (tweenly-infra) asks with this key whether the server may sleep. Empty = no power switch. */
+  POWER_KEY: optional(process.env.POWER_KEY),
   CORS_ORIGIN: (process.env.CORS_ORIGIN ?? "http://localhost:5173")
     .split(",")
     .map((origin) => origin.trim())

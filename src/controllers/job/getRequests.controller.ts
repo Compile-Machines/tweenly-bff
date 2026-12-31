@@ -43,6 +43,7 @@ export const downloadJob = async (req: Request, res: Response<dto.downloadJob.er
     if (job.status !== "COMPLETED" || job.outputMediaId == null) {
       return res.status(409).json({ message: "The video is not ready yet" });
     }
+    if (job.outputRemoved) return res.status(410).json({ message: "This file was removed to make room for newer videos" });
 
     const disposition = req.query.attachment ? "attachment" : "inline";
     return await sendVideo(req, res, job.outputMediaId, `${disposition}; filename="${outputFileName(job).replace(/"/g, "")}"`);
@@ -56,6 +57,7 @@ export const getSourceVideo = async (req: Request, res: Response<dto.downloadJob
   try {
     const job = await loadOwnedJob(res.locals.jobId as number, res);
     if (!job) return;
+    if (job.sourceRemoved) return res.status(410).json({ message: "This file was removed to make room for newer videos" });
     return await sendVideo(req, res, job.sourceMediaId, "inline");
   } catch (err) {
     return forwardServiceError(err, res, "Could not load the original video");

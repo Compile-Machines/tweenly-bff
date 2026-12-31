@@ -114,7 +114,14 @@ export interface ServiceControls {
   plans: Record<PlanName, { enabled: boolean; limits: PlanLimits }>;
   apiOn: boolean;
   apiDailySeconds: number;
+  /** Seconds of video a day for all guests and free accounts together. */
+  freeDailySeconds: number;
+  /** Above this the oldest video files are removed. 0 = never. */
+  storageLimitGb: number;
 }
+
+/** The settings an older admin page doesn't send. They then stay as they are. */
+type LaterSettings = "apiOn" | "apiDailySeconds" | "freeDailySeconds" | "storageLimitGb";
 
 export interface ServiceMonitor {
   running: ServiceAdminJob[];
@@ -131,6 +138,12 @@ export interface ServiceMonitor {
   }[];
   disk: { freeBytes: number; totalBytes: number } | null;
   log: { id: number; text: string; createdAt: string }[];
+  /** All guests and free accounts together, last 24 hours. */
+  freeUsedSeconds: number;
+  freeLimitSeconds: number;
+  storedBytes: number;
+  /** 0 = no limit. */
+  storageLimitBytes: number;
 }
 
 export interface ServiceBlockedGuest {
@@ -212,7 +225,7 @@ export const jobService = {
     const { data } = await jobServiceApi.get<ServiceControls>("/admin/controls");
     return data;
   },
-  async saveSwitches(body: Omit<ServiceControls, "plans" | "apiOn" | "apiDailySeconds"> & Partial<Pick<ServiceControls, "apiOn" | "apiDailySeconds">>) {
+  async saveSwitches(body: Omit<ServiceControls, "plans" | LaterSettings> & Partial<Pick<ServiceControls, LaterSettings>>) {
     const { data } = await jobServiceApi.put<ServiceControls>("/admin/controls", body);
     return data;
   },

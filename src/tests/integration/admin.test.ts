@@ -152,6 +152,18 @@ describe("admin controls", () => {
     expect(jobService.savePlan).toHaveBeenCalledWith("guest", { enabled: false, ...limits });
   });
 
+  it("saves the free total and the storage limit, and checks them", async () => {
+    const switches = { videosOn: true, signupsOn: true, paymentsOn: true, message: null };
+    vi.mocked(jobService.saveSwitches).mockClear();
+    vi.mocked(jobService.saveSwitches).mockResolvedValue({} as never);
+    expect((await send("put", "/controls", { ...switches, freeDailySeconds: 0, storageLimitGb: 9 })).status).toBe(200);
+    expect(jobService.saveSwitches).toHaveBeenCalledWith({ ...switches, freeDailySeconds: 0, storageLimitGb: 9 });
+    for (const bad of [{ freeDailySeconds: -1 }, { freeDailySeconds: "60" }, { storageLimitGb: 1.5 }]) {
+      expect((await send("put", "/controls", { ...switches, ...bad })).status).toBe(400);
+    }
+    expect(jobService.saveSwitches).toHaveBeenCalledTimes(1);
+  });
+
   it("refuses bad values before job-service sees them", async () => {
     const bad = [
       ["put", "/controls", { videosOn: "no", signupsOn: true, paymentsOn: true }],
