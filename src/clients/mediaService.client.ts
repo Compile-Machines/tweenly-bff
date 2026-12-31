@@ -23,10 +23,15 @@ export const mediaService = {
     return data;
   },
 
-  /** Streams the file back. Forwards the Range header so the browser's video player can seek. */
-  async streamContent(mediaId: number, range?: string) {
+  /**
+   * Streams the file back. Forwards the Range header so the browser's video player can seek.
+   * A finished video is in Cloudflare R2: the answer is then a redirect to a temporary link, which is not followed here.
+   */
+  async streamContent(mediaId: number, disposition: string, range?: string) {
     return mediaServiceApi.get<Readable>(`/media/${mediaId}/content`, {
       responseType: "stream",
+      params: { disposition },
+      maxRedirects: 0,
       headers: range ? { range } : {},
       validateStatus: (status) => status < 500,
       timeout: 0,

@@ -4,6 +4,7 @@ import type { ServiceUsage } from "../../clients/jobService.client.js";
 import { mediaService } from "../../clients/mediaService.client.js";
 import type { Identity } from "../../middlewares/identity.middleware.js";
 import type { JobOptions } from "../../middlewares/validateJobOptions.middleware.js";
+import { duringUpload } from "../../services/activity.js";
 import { notifyVideo } from "../../services/admin/notifyVideo.js";
 import { apiError, forwardApiError } from "../../utils/apiError.js";
 import { clientKey } from "../../utils/clientKey.js";
@@ -78,7 +79,7 @@ export const createVideo = async (req: Request, res: Response) => {
 
   let mediaId: number;
   try {
-    mediaId = (await mediaService.uploadStream(req, contentType, req.headers["content-length"])).id;
+    mediaId = (await duringUpload(() => mediaService.uploadStream(req, contentType, req.headers["content-length"]))).id;
   } catch (err) {
     return forwardApiError(err, res, "The upload failed");
   }

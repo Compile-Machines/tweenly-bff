@@ -20,7 +20,7 @@ It needs job-service and media-service. The addresses and keys are environment v
 | Request | |
 | --- | --- |
 | `POST /v1/videos?factor=&mode=&preprocess=` | Send a video, in a form field called `file` |
-| `GET /v1/videos`, `/v1/videos/{id}`, `/v1/videos/{id}/content` | List, status, result |
+| `GET /v1/videos`, `/v1/videos/{id}`, `/v1/videos/{id}/content` | List, status, result (a redirect when the file is in R2, so use `curl -L`) |
 | `DELETE /v1/videos/{id}` | Stop and remove |
 | `GET /v1/usage` | What is left today |
 
@@ -33,7 +33,7 @@ Every `/api/jobs` call needs identity: `Authorization: Bearer <token>` or `X-Gue
 | Method | Path | Description |
 | --- | --- | --- |
 | `POST` | `/api/auth/register` | `{email, password, name?}`: create an account, get a token. Guest videos move into it |
-| `POST` | `/api/auth/login` | `{email, password}`: get a token. Guest videos move into the account |
+| `POST` | `/api/auth/login` | `{email, password}`: get a token. Guest videos move into the account. 10 wrong passwords for one account from one address: closed for 15 minutes |
 | `POST` | `/api/jobs?factor=&mode=&preprocess=` | Upload a video (multipart `file`) and start the job |
 | `GET` | `/api/jobs` | The caller's own videos |
 | `GET` | `/api/jobs/{id}` | Status, progress and chunks |

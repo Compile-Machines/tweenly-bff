@@ -4,6 +4,7 @@ import type { PlanName, ServiceUsage } from "../../clients/jobService.client.js"
 import { mediaService } from "../../clients/mediaService.client.js";
 import type { Identity } from "../../middlewares/identity.middleware.js";
 import type { JobOptions } from "../../middlewares/validateJobOptions.middleware.js";
+import { duringUpload } from "../../services/activity.js";
 import { notifyVideo } from "../../services/admin/notifyVideo.js";
 import { clientKey } from "../../utils/clientKey.js";
 import { forwardServiceError } from "../../utils/forwardServiceError.js";
@@ -61,7 +62,7 @@ export const addJob = async (
 
   let mediaId: number;
   try {
-    const media = await mediaService.uploadStream(req, contentType, req.headers["content-length"]);
+    const media = await duringUpload(() => mediaService.uploadStream(req, contentType, req.headers["content-length"]));
     mediaId = media.id;
   } catch (err) {
     return forwardServiceError(err, res, "Upload failed");

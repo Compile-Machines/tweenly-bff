@@ -3,9 +3,14 @@ import { mediaService } from "../clients/mediaService.client.js";
 
 const PASSTHROUGH_HEADERS = ["content-type", "content-length", "content-range", "accept-ranges", "last-modified", "etag"];
 
-/** Sends a video file on, or the part of it the player asks for. */
+/** Sends a video file on, or the part of it the player asks for. When it is in Cloudflare R2, the browser gets it there. */
 export const sendVideo = async (req: Request, res: Response, mediaId: number, disposition: string, missing = (status: number) => res.status(status).json({ message: "The video file is missing" })) => {
-  const upstream = await mediaService.streamContent(mediaId, req.headers.range);
+  const upstream = await mediaService.streamContent(mediaId, disposition, req.headers.range);
+  if (upstream.status >= 300 && upstream.status < 400 && upstream.headers.location) {
+    upstream.data.resume();
+    res.setHeader("cache-control", "no-store"); // the link stops working after some hours
+    return res.redirect(302, String(upstream.headers.location));
+  }
   if (upstream.status >= 400) {
     upstream.data.resume();
     return missing(upstream.status === 416 ? 416 : 404);

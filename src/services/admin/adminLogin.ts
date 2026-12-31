@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import { limitAttempts } from "../../utils/attempts.js";
 import { adminEmail, adminEnabled, isAdminPassword } from "./adminAccount.js";
 
 const same = (a: string, b: string) =>
@@ -10,21 +11,8 @@ export const checkAdminLogin = (email: string, password: string) => {
   return adminEnabled() && emailOk && passwordOk;
 };
 
-// Wrong passwords per network address. In memory: there is one BFF, and a restart clearing it is fine.
-const MAX_FAILURES = 5;
-const WINDOW_MS = 15 * 60_000;
-const failures = new Map<string, { count: number; until: number }>();
-
-export const isLockedOut = (client: string, now = Date.now()) => {
-  const entry = failures.get(client);
-  return entry != null && entry.until > now && entry.count >= MAX_FAILURES;
-};
-
-export const recordFailure = (client: string, now = Date.now()) => {
-  for (const [key, entry] of failures) if (entry.until <= now) failures.delete(key);
-  const entry = failures.get(client);
-  if (entry) entry.count += 1;
-  else failures.set(client, { count: 1, until: now + WINDOW_MS });
-};
-
-export const clearFailures = (client: string) => failures.delete(client);
+// Wrong passwords per network address
+const failures = limitAttempts(5, 15 * 60_000);
+export const isLockedOut = failures.isOver;
+export const recordFailure = failures.add;
+export const clearFailures = failures.clear;

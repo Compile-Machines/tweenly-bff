@@ -1,10 +1,11 @@
 FROM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
-# Waits and retries when a download fails. The cache keeps finished downloads between tries and builds.
+# Waits and retries when a download fails. npm skips optional packages that fail, and TypeScript's Linux program is one:
+# running it once catches that. The cache keeps finished downloads between tries and builds.
 RUN --mount=type=cache,target=/root/.npm \
     for i in 1 2 3 4 5; do \
-      npm ci --fetch-retries=5 --fetch-timeout=120000 && exit 0; \
+      npm ci --fetch-retries=5 --fetch-timeout=120000 && npx tsc --version && exit 0; \
       echo "Install failed (try $i of 5), waiting 15 s"; sleep 15; \
     done; exit 1
 COPY tsconfig.json ./

@@ -10,8 +10,10 @@ import usageRouter from "./routes/usage.route.js";
 import healthRouter from "./routes/health.route.js";
 import internalRouter from "./routes/internal.route.js";
 import jobRouter from "./routes/job.route.js";
+import powerRouter from "./routes/power.route.js";
 import keysRouter from "./routes/keys.route.js";
 import v1Router from "./routes/v1.route.js";
+import { trackUse } from "./services/activity.js";
 
 export const createApp = () => {
   const app = express();
@@ -34,7 +36,9 @@ export const createApp = () => {
     });
   }
 
+  app.use(trackUse);
   app.use("/api/health", healthRouter);
+  app.use("/api/power", powerRouter); // the power switch only, see requirePowerKey
   app.use("/internal", internalRouter); // job-service only, see requireInternalKey
   app.use("/api", withSettings);
   app.use("/api/auth", authRouter);
