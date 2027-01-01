@@ -13,21 +13,27 @@ import {
   unbanUser,
   unblockGuest,
 } from "../controllers/admin/updateRequests.controller.js";
+import { getVideo, requireWatchLink, watchVideo } from "../controllers/admin/watch.controller.js";
 import { getProRequests } from "../controllers/billing/getRequests.controller.js";
 import { decideProRequest } from "../controllers/billing/postRequests.controller.js";
 import { getSettings, saveAlerts, saveLogin, savePrice, saveQr, testAlerts } from "../controllers/admin/settings.controller.js";
 import { requireAdmin } from "../middlewares/admin.middleware.js";
 import { requireSettings } from "../middlewares/settings.middleware.js";
+import { validateJobId } from "../middlewares/validateJobOptions.middleware.js";
 
 const router = Router();
 router.use(requireSettings);
 router.post("/login", adminLogin);
+// For the video player: these check a link that only the admin gets
+router.get("/videos/:job_id/before", validateJobId, requireWatchLink, watchVideo("before"));
+router.get("/videos/:job_id/after", validateJobId, requireWatchLink, watchVideo("after"));
 
 // Everything below is admin only.
 router.use(requireAdmin);
 router.get("/overview", getOverview);
 router.get("/users", getUsers);
 router.get("/videos", getVideos);
+router.get("/videos/:job_id", validateJobId, getVideo);
 router.get("/monitor", getMonitor);
 router.get("/controls", getControls);
 router.get("/guests/blocked", getBlockedGuests);

@@ -38,6 +38,12 @@ export const mediaService = {
     });
   },
 
+  /** Is the file still there? */
+  async exists(mediaId: number) {
+    const { status } = await mediaServiceApi.get(`/media/${mediaId}`, { validateStatus: (code) => code === 200 || code === 404 });
+    return status === 200;
+  },
+
   async deleteMedia(mediaId: number) {
     await mediaServiceApi.delete(`/media/${mediaId}`);
   },

@@ -60,6 +60,20 @@ export const signAdminToken = () => {
   return `${HEADER}.${body}.${sign(`${HEADER}.${body}`, adminSecret())}`;
 };
 
+/** Opens the files of one video on /admin, and nothing else. It is part of a link, so it is short-lived. */
+const WATCH_TTL_SECONDS = 60 * 60;
+
+export const signWatchToken = (jobId: number) => {
+  const payload = { role: "watch", job: jobId, exp: Math.floor(Date.now() / 1000) + WATCH_TTL_SECONDS };
+  const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  return `${HEADER}.${body}.${sign(`${HEADER}.${body}`, adminSecret())}`;
+};
+
+export const isWatchToken = (token: string, jobId: number) => {
+  const payload = readSigned(token, adminSecret()) as { role?: unknown; job?: unknown; exp?: unknown } | null;
+  return payload?.role === "watch" && payload.job === jobId && typeof payload.exp === "number" && payload.exp >= Date.now() / 1000;
+};
+
 export const isAdminToken = (token: string) => {
   const payload = readSigned(token, adminSecret()) as { role?: unknown; exp?: unknown } | null;
   return payload?.role === "admin" && typeof payload.exp === "number" && payload.exp >= Date.now() / 1000;

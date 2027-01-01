@@ -29,7 +29,8 @@ export const createApp = () => {
       const started = Date.now();
       res.on("finish", () => {
         if (req.path !== "/api/jobs/stream") {
-          console.log(`[bff] ${req.method} ${req.originalUrl} ${res.statusCode} ${Date.now() - started}ms`);
+          // Without what follows the "?": links to videos carry a login there
+          console.log(`[bff] ${req.method} ${req.originalUrl.split("?")[0]} ${res.statusCode} ${Date.now() - started}ms`);
         }
       });
       next();
