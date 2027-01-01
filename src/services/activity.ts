@@ -8,7 +8,7 @@ let lastUse = Date.now();
 let uploads = 0;
 
 /** What an open tab asks for by itself, without anybody touching it. */
-const AUTOMATIC = [/^\/api\/health/, /^\/api\/power/, /^\/api\/jobs\/stream/, /^\/api\/usage/, /^\/api\/admin\/(monitor|overview)/];
+const AUTOMATIC = [/^\/api\/health/, /^\/api\/power/, /^\/api\/jobs\/stream/, /^\/api\/usage/, /^\/api\/site/, /^\/api\/admin\/(monitor|overview)/];
 
 /** Only requests that worked count, so a bot trying random addresses can't keep the server awake. */
 export const trackUse = (req: Request, res: Response, next: NextFunction) => {
