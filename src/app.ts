@@ -6,6 +6,7 @@ import { withSettings } from "./middlewares/settings.middleware.js";
 import adminRouter from "./routes/admin.route.js";
 import authRouter from "./routes/auth.route.js";
 import billingRouter from "./routes/billing.route.js";
+import siteRouter from "./routes/site.route.js";
 import usageRouter from "./routes/usage.route.js";
 import healthRouter from "./routes/health.route.js";
 import internalRouter from "./routes/internal.route.js";
@@ -45,6 +46,7 @@ export const createApp = () => {
   app.use("/api/auth", authRouter);
   app.use("/api/jobs", jobRouter);
   app.use("/api/usage", usageRouter);
+  app.use("/api/site", siteRouter);
   app.use("/api/billing", billingRouter);
   app.use("/api/admin", adminRouter);
   app.use("/api/keys", keysRouter);

@@ -44,6 +44,7 @@ Every `/api/jobs` call needs identity: `Authorization: Bearer <token>` or `X-Gue
 | `DELETE` | `/api/jobs/{id}` | Delete the job and its files |
 | `GET` `POST` `DELETE` | `/api/keys`, `/api/keys/{id}` | Account only: API keys. A new key is shown once |
 | `GET` | `/api/usage` | The caller's plan, today's usage and every plan's limits |
+| `GET` | `/api/site` | No identity needed: the limits, the price and what is switched on, for the public pages |
 | `GET` | `/api/billing/payment` | Account only: price, QR codes and the last payment's status |
 | `POST` | `/api/billing/requests` | Account only: `{method, reference}` of a GCash or Maya payment |
 | `POST` | `/api/admin/login` | The admin's own login. A user's token never opens the routes below |
